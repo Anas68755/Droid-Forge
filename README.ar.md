@@ -35,9 +35,10 @@
 
 التطبيق يبدأ بالإنجليزية، ويمكنك التبديل بزر 🌐.
 
-## 🌍 إعدادات المشروع
-ملف `settings.gradle` (أبقِ اسم مشروعك ووحداته):
+## 🌍 ملفات المشروع
+أضف هذه الملفات إلى مشروعك ليتمكن DroidForge من بنائه. استبدل `MyApp` و`com.example.myapp` بأسمائك. في مشروع موجود، أبقِ قسم `dependencies` وباقي الإعدادات وغيّر الأسطر المقابلة فقط. هذه لتطبيقات Java بملفات Groovy من نوع `.gradle`.
 
+### `settings.gradle`
 ```groovy
 pluginManagement {
     repositories {
@@ -52,14 +53,45 @@ dependencyResolutionManagement {
         maven { url 'https://maven.aliyun.com/repository/public' }
     }
 }
-rootProject.name = "MyApp"
+rootProject.name = 'MyApp'
 include ':app'
 ```
 
-`gradle.properties`:
+### `build.gradle`
+```groovy
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
+```
 
+### `app/build.gradle`
+```groovy
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.example.myapp'
+    compileSdk 35
+    buildToolsVersion '34.0.0'
+    defaultConfig {
+        applicationId 'com.example.myapp'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+```
+
+### `gradle.properties`
 ```properties
+android.useAndroidX=true
 android.builder.sdkDownload=false
+systemProp.java.net.preferIPv4Stack=true
 ```
 
 ## 📋 المتطلبات
