@@ -33,9 +33,10 @@ The platform and build tools links are Tencent’s mirror, a third-party source.
 3. Tap **Build APK**.
 4. Tap **Save APK** and install.
 
-## 🌍 Project settings
-`settings.gradle` (keep your own project name and modules):
+## 🌍 Project files
+Add these to your project so DroidForge can build it. Replace `MyApp` and `com.example.myapp` with your own names. For an existing project, keep your `dependencies` and other settings, and change only the matching lines. These are for Java apps using Groovy `.gradle` files.
 
+### `settings.gradle`
 ```groovy
 pluginManagement {
     repositories {
@@ -50,14 +51,45 @@ dependencyResolutionManagement {
         maven { url 'https://maven.aliyun.com/repository/public' }
     }
 }
-rootProject.name = "MyApp"
+rootProject.name = 'MyApp'
 include ':app'
 ```
 
-`gradle.properties`:
+### `build.gradle`
+```groovy
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
+```
 
+### `app/build.gradle`
+```groovy
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.example.myapp'
+    compileSdk 35
+    buildToolsVersion '34.0.0'
+    defaultConfig {
+        applicationId 'com.example.myapp'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+```
+
+### `gradle.properties`
 ```properties
+android.useAndroidX=true
 android.builder.sdkDownload=false
+systemProp.java.net.preferIPv4Stack=true
 ```
 
 ## 📋 Requirements
