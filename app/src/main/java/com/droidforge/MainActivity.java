@@ -1,6 +1,8 @@
 package com.droidforge;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -28,10 +30,15 @@ public class MainActivity extends Activity {
     private ProgressBar bar;
     private ScrollView logScroll;
 
+    private boolean arabic;
+
+    private String t(String en, String ar) { return arabic ? ar : en; }
+
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(0xFF0F1020);
+        arabic = getPreferences(MODE_PRIVATE).getBoolean("arabic", false);
         imports = new File(getFilesDir(), "imports");
         rootfs = new File(getFilesDir(), "rootfs");
         imports.mkdirs();
@@ -39,8 +46,9 @@ public class MainActivity extends Activity {
         page.setBackgroundColor(0xFF0F1020);
         page.setPadding(dp(14), dp(10), dp(14), dp(10));
         page.setFitsSystemWindows(true);
-        page.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        TextView title = text("⚒ DroidForge\nابنِ تطبيقاتك على هاتفك", 20);
+        page.setLayoutDirection(arabic ? View.LAYOUT_DIRECTION_RTL
+                : View.LAYOUT_DIRECTION_LTR);
+        TextView title = text("⚒ DroidForge\n" + t("Build apps on your phone", "ابنِ تطبيقاتك على هاتفك"), 20);
         title.setPadding(dp(18), dp(14), dp(18), dp(14));
         title.setBackground(shape(0xFF6C4DF6, 0xFF1FA2FF));
         page.addView(title);
@@ -50,15 +58,19 @@ public class MainActivity extends Activity {
         page.addView(bar);
 
         LinearLayout menu = column();
-        menu.addView(text("📦 الملفات", 16));
+        button(menu, arabic ? "🌐 English" : "🌐 العربية", 0xFF3A3D6E, () -> {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("arabic", !arabic).apply();
+            recreate();
+        });
+        menu.addView(text(t("📦 Files", "📦 الملفات"), 16));
         for (int i = 0; i < NAMES.length; i++) {
             final int code = i;
             files[i] = button(menu, "", 0xFF23254A, () -> startActivityForResult(
                     new Intent(Intent.ACTION_OPEN_DOCUMENT)
                             .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), code));
         }
-        menu.addView(text("🚀 الإجراءات", 16));
-        button(menu, "⚙ تجهيز البيئة", 0xFF6C4DF6, () -> task(() -> {
+        menu.addView(text(t("🚀 Actions", "🚀 الإجراءات"), 16));
+        button(menu, t("⚙ Set up environment", "⚙ تجهيز البيئة"), 0xFF6C4DF6, () -> task(() -> {
             if (!new File(rootfs, "usr/bin/bash").exists()) {
                 rootfs.mkdirs();
                 run(false, "/system/bin/tar", "-xzf", path("rootfs.tar.gz"),
@@ -68,13 +80,15 @@ public class MainActivity extends Activity {
                     "nameserver 8.8.8.8\n".getBytes());
             script("setup");
         }));
-        button(menu, "🔨 بناء APK", 0xFF1F8F5F, () -> task(() -> script("build")));
-        button(menu, "💾 حفظ APK", 0xFF1F6FB2, () -> {
-            if (!new File(imports, "out.apk").exists()) { say("ابنِ التطبيق أولاً"); return; }
+        button(menu, t("🔨 Build APK", "🔨 بناء APK"), 0xFF1F8F5F, () -> task(() -> script("build")));
+        button(menu, t("💾 Save APK", "💾 حفظ APK"), 0xFF1F6FB2, () -> {
+            if (!new File(imports, "out.apk").exists()) { say(t("Build the app first", "ابنِ التطبيق أولاً")); return; }
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .setType("application/vnd.android.package-archive")
                     .putExtra(Intent.EXTRA_TITLE, "app-debug.apk"), EXPORT);
         });
+        button(menu, t("❤ Donate", "❤ تبرّع"), 0xFFB23A68, this::donate);
+        buttons.remove(buttons.size() - 1);
         ScrollView top = new ScrollView(this);
         top.addView(menu);
         page.addView(top, new LinearLayout.LayoutParams(-1, 0, 3));
@@ -87,14 +101,41 @@ public class MainActivity extends Activity {
         logScroll.setBackground(shape(0xFF05060D, 0xFF05060D));
         logScroll.addView(log);
         page.addView(logScroll, new LinearLayout.LayoutParams(-1, 0, 2));
-        Button copy = button(page, "📋 نسخ السجل", 0xFF23254A, () -> {
+        Button copy = button(page, t("📋 Copy log", "📋 نسخ السجل"), 0xFF23254A, () -> {
             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                     .setPrimaryClip(ClipData.newPlainText("log", log.getText()));
-            say("تم النسخ");
+            say(t("Copied", "تم النسخ"));
         });
         buttons.remove(copy);
         setContentView(page);
         refresh();
+    }
+
+    private static final String ETH = "0x204f7c93a45b92044bf32d340ada62dce05b8488";
+    private static final String[][] DONATIONS = {
+            {"CTC (Polygon)", "https://nc-wallet.com/pay/donatee"},
+            {"BTC (Bitcoin)", "https://nc-wallet.com/pay/anasqutaro6"},
+            {"ETH (ERC-20)", ETH},
+            {"USDT (TRC-20)", "https://nc-wallet.com/pay/anas68"}};
+
+    private void donate() {
+        String[] labels = new String[DONATIONS.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = DONATIONS[i][0];
+        new AlertDialog.Builder(this)
+                .setTitle(t("Support DroidForge", "ادعم DroidForge"))
+                .setItems(labels, (d, i) -> {
+                    String value = DONATIONS[i][1];
+                    if (value.startsWith("https://")) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value)));
+                            return;
+                        } catch (ActivityNotFoundException ignored) { }
+                    }
+                    ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                            .setPrimaryClip(ClipData.newPlainText(labels[i], value));
+                    Toast.makeText(this, t("Copied: ", "تم النسخ: ") + value,
+                            Toast.LENGTH_LONG).show();
+                }).show();
     }
 
     private LinearLayout column() {
@@ -171,10 +212,10 @@ public class MainActivity extends Activity {
     private void task(Job job) {
         if (busy) return;
         working(true);
-        say("Working...");
+        say(t("Working...", "جارٍ العمل..."));
         new Thread(() -> {
-            try { job.go(); say("Done"); }
-            catch (Exception e) { say("ERROR: " + e); }
+            try { job.go(); say(t("Done", "تم")); }
+            catch (Exception e) { say(t("ERROR: ", "خطأ: ") + e); }
             runOnUiThread(() -> working(false));
         }).start();
     }

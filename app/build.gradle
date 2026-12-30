@@ -15,16 +15,9 @@ android {
         applicationId 'com.droidforge'
         minSdk 26
         targetSdk 28   // must stay 28: newer targets cannot run imported binaries
-        versionCode 2
-        versionName '1.0'
+        versionCode 4
+        versionName '1.2'
         ndk { abiFilters 'arm64-v8a' }
     }
     packaging { jniLibs { useLegacyPackaging true } }
 }
-
-def bt = new File('/opt/sdk/build-tools/34.0.0')
-println "BT files: ${bt.list()?.sort()}"
-println "BT lib: ${new File(bt, 'lib').list()?.sort()}"
-def sp = new File(bt, 'source.properties')
-println "BT before: ${sp.exists() ? sp.text : 'missing'}"
-if (bt.exists()) sp.text = 'Pkg.Revision=34.0.0\n'
