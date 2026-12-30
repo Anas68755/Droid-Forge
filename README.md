@@ -14,6 +14,9 @@ Builds Gradle Android projects on an ARM64 phone (no root).
 
 Import all, tap Set up, then Build, then Save APK.
 
+## Updates
+app/update.p12 signs every build, so new builds install over old ones. Keep this file, and keep the repository private. Raise versionCode in app/build.gradle for each release.
+
 ## Notes
 - Your project should use AGP 8.7.x, compileSdk 35, buildToolsVersion 34.0.0 (the default).
 - The first build needs internet for Gradle dependencies.
