@@ -17,6 +17,7 @@ if [ "$1" = setup ]; then
   unpack /imports/platform.zip $ANDROID_HOME/platforms/android-35
   unpack /imports/build-tools.zip $BT
   rm -rf /tmp/arm; mkdir /tmp/arm; (cd /tmp/arm && jar xf /imports/arm-tools.zip)
+  [ -n "$(find /tmp/arm -name aapt2)" ] || { echo "arm-tools.zip: aapt2 not found"; exit 1; }
   cp "$(dirname "$(find /tmp/arm -name aapt2 | head -n1)")"/* $BT/
   chmod -R +x $BT /opt/gradle/bin
   mkdir -p /root/.gradle
@@ -28,6 +29,7 @@ org.gradle.vfs.watch=false
 P
   $BT/aapt2 version
   gradle --version
+  gradle --version | grep -q 'Gradle 8\.9' || { echo 'Use gradle-8.9-bin.zip'; exit 1; }
 else
   rm -rf /root/project /imports/out.apk; mkdir /root/project
   cd /root/project
