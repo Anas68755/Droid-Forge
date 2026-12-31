@@ -94,6 +94,72 @@ android.builder.sdkDownload=false
 systemProp.java.net.preferIPv4Stack=true
 ```
 
+## 📂 مشاريع دون Gradle
+أضف ثلاثة ملفات إلى **المجلد الرئيسي** لمصدرك. تبقى أكوادك ومواردك في أماكنها.
+
+`settings.gradle`: (ملف `settings.gradle` من القسم السابق، دون سطر `include ':app'`)
+
+`build.gradle`
+```groovy
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+android {
+    namespace 'com.example.myapp'   // package from AndroidManifest.xml
+    compileSdk 35
+    buildToolsVersion '34.0.0'
+    defaultConfig {
+        minSdk 21
+        targetSdk 24
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets {
+        main {
+            // Eclipse / ADT layout
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            resources.srcDirs = ['src']
+            aidl.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+            jniLibs.srcDirs = ['libs']
+        }
+    }
+    buildFeatures { aidl true }
+}
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+}
+```
+
+`gradle.properties`
+```properties
+android.builder.sdkDownload=false
+android.nonFinalResIds=false
+systemProp.java.net.preferIPv4Stack=true
+```
+
+للمصادر المفكوكة من APK، استبدل الأسطر داخل `main { }` بما يلي:
+```groovy
+            // Decompiled APK (JADX export): use these instead
+            manifest.srcFile 'resources/AndroidManifest.xml'
+            java.srcDirs = ['sources']
+            res.srcDirs = ['resources/res']
+            assets.srcDirs = ['resources/assets']
+            jniLibs.srcDirs = ['resources/lib']
+```
+
+### إذا فشل البناء
+- **خطأ `package`:** احذف `package="..."` من ملف manifest وضع الاسم في `namespace`.
+- **المصادر المفكوكة:** احذف ملفات `R.java` المولّدة و`res/values/public.xml`.
+- **المكتبات الأصلية:** أعد تسمية مجلد `armeabi` إلى `armeabi-v7a`. مكتبات 32 بت لا تعمل على هواتف 64 بت فقط.
+- **`org.apache.http` غير موجود:** أضف `useLibrary 'org.apache.http.legacy'` داخل `android { }`.
+- **الكاميرا أو الميكروفون أو التخزين:** الأكواد القديمة لا تطلب الأذونات. فعّلها من إعدادات أندرويد أو عدّل الكود.
+- **رفع `targetSdk` إلى 31 أو أعلى:** المكوّنات ذات intent filter تحتاج `android:exported`، وقد يلزم تعديل أكثر.
+
+هذا لمصادر Java فقط. ملف APK وحده ليس مصدرًا، والكود المفكوك يحتاج غالبًا إلى إصلاح يدوي، ولا يمكن ترجمة مصادر C/C++.
+
 ## 📋 المتطلبات
 - هاتف ARM64 بنظام Android 8 أو أحدث
 - نحو 5 GB من المساحة الحرة، ويُفضّل 6 GB ذاكرة أو أكثر
