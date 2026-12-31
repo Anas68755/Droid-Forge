@@ -92,6 +92,72 @@ android.builder.sdkDownload=false
 systemProp.java.net.preferIPv4Stack=true
 ```
 
+## 📂 Projects without Gradle
+Add three files to the **top folder** of your source. Your code and resources stay where they are.
+
+`settings.gradle`: (the `settings.gradle` from the section above, without the `include ':app'` line)
+
+`build.gradle`
+```groovy
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+android {
+    namespace 'com.example.myapp'   // package from AndroidManifest.xml
+    compileSdk 35
+    buildToolsVersion '34.0.0'
+    defaultConfig {
+        minSdk 21
+        targetSdk 24
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets {
+        main {
+            // Eclipse / ADT layout
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            resources.srcDirs = ['src']
+            aidl.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+            jniLibs.srcDirs = ['libs']
+        }
+    }
+    buildFeatures { aidl true }
+}
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+}
+```
+
+`gradle.properties`
+```properties
+android.builder.sdkDownload=false
+android.nonFinalResIds=false
+systemProp.java.net.preferIPv4Stack=true
+```
+
+For decompiled sources, replace the lines inside `main { }` with:
+```groovy
+            // Decompiled APK (JADX export): use these instead
+            manifest.srcFile 'resources/AndroidManifest.xml'
+            java.srcDirs = ['sources']
+            res.srcDirs = ['resources/res']
+            assets.srcDirs = ['resources/assets']
+            jniLibs.srcDirs = ['resources/lib']
+```
+
+### If the build fails
+- **`package` error:** remove `package="..."` from the manifest and put that name in `namespace`.
+- **Decompiled sources:** delete the generated `R.java` files and `res/values/public.xml`.
+- **Native libraries:** rename an `armeabi` folder to `armeabi-v7a`. 32-bit libraries won’t run on 64-bit-only phones.
+- **`org.apache.http` not found:** add `useLibrary 'org.apache.http.legacy'` inside `android { }`.
+- **Camera, microphone or storage:** old code doesn’t ask for permissions. Allow them in Android settings, or update the code.
+- **Raising `targetSdk` to 31 or higher:** components with intent filters need `android:exported`, and more code changes may be needed.
+
+This works for Java source only. An APK file alone isn’t source, decompiled code often needs manual fixes, and C/C++ source can’t be compiled.
+
 ## 📋 Requirements
 - ARM64 Android 8 or newer
 - About 5 GB of free storage, 6 GB of RAM or more recommended
