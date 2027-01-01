@@ -16,6 +16,10 @@ jobs:
           J=app/src/main/jniLibs/arm64-v8a; mkdir -p $J
           cp "$(find p -type f -name proot | head -n1)" $J/libproot.so
           cp "$(find p -type f -name loader | head -n1)" $J/libloader.so
+      - name: Restore signing key
+        env:
+          KEY: ${{ secrets.SIGNING_KEY_BASE64 }}
+        run: if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > app/private.p12; fi
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: DroidForge, path: app/build/outputs/apk/debug/*.apk }
